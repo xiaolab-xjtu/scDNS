@@ -1,7 +1,7 @@
 Package: scDNS
 Type: Package
 Title: Characterizing Gene Perturbations in Single Cells via Network Divergence Analysis
-Version: 0.2.0
+Version: 0.2.1
 Author: Huang Chao
 Maintainer: The package maintainer <huangchao@xjtu.edu.cn>
 Description: We use single-cell transcriptomes to reflect the functional changes of genes under different conditions by characterizing the dynamic changes between genes.

@@ -14,8 +14,16 @@
 #'
 #' @examples
 scDNS_2_creatNEAModel_v2 <- function (scDNSobject, n.dropGene = NULL, n.randNet = NULL,repTime=5,
-                                      sdBias = NULL,GroupLabel=NULL)
+                                      sdBias = NULL,GroupLabel=NULL,seed=NULL)
 {
+  if (!is.null(seed)) {
+    scDNSobject@NEA.Parameters$seed <- seed
+  } else {
+    seed <- scDNSobject@NEA.Parameters$seed
+  }
+  if (!is.null(seed)) {
+    set.seed(seed)
+  }
   if (!is.null(n.dropGene)) {
     scDNSobject@NEA.Parameters$n.dropGene = n.dropGene
   }else{
@@ -81,9 +89,11 @@ scDNS_2_creatNEAModel_v2 <- function (scDNSobject, n.dropGene = NULL, n.randNet 
                                          divergence = scDNSobject@Div.Parameters$divergence,
                                          ds.method = scDNSobject@Div.Parameters$ds.method, h = scDNSobject@Div.Parameters$h,
                                          sdBias = scDNSobject@NEA.Parameters$sdBias, rb.jsd = scDNSobject@Div.Parameters$rb.jsd,
-                                         parllelModel = scDNSobject@Div.Parameters$parllelModel)
+                                         parllelModel = scDNSobject@Div.Parameters$parllelModel,
+                                         seed = if (!is.null(seed)) seed + 1000L else NULL)
   # shuffleLabel
   message("shuffleLabel")
+  if (!is.null(seed)) set.seed(seed + 2000L)
   NEAModel_shuffleLabel <- creatNEAModel_test( ExpData = ExpData, CandidateNet_samll=CandidateNet_samll,
                                                repTime = repTime,
                                                k = scDNSobject@Div.Parameters$k,
@@ -97,10 +107,12 @@ scDNS_2_creatNEAModel_v2 <- function (scDNSobject, n.dropGene = NULL, n.randNet 
                                                divergence = scDNSobject@Div.Parameters$divergence,
                                                ds.method = scDNSobject@Div.Parameters$ds.method, h = scDNSobject@Div.Parameters$h,
                                                sdBias = scDNSobject@NEA.Parameters$sdBias, rb.jsd = scDNSobject@Div.Parameters$rb.jsd,
-                                               parllelModel = scDNSobject@Div.Parameters$parllelModel)
+                                               parllelModel = scDNSobject@Div.Parameters$parllelModel,
+                                               seed = if (!is.null(seed)) seed + 2001L else NULL)
 
   # shuffle distribution
   message("shuffle distribution")
+  if (!is.null(seed)) set.seed(seed + 3000L)
   shuffleData <- shuffle_rows_by_group(counts,data = ExpData,GroupLabel = GroupLabel)
 
   dropoutMatrix = Matrix::tcrossprod(shuffleData$counts != 0)
@@ -109,6 +121,7 @@ scDNS_2_creatNEAModel_v2 <- function (scDNSobject, n.dropGene = NULL, n.randNet 
                                                                                      1], rownames(dropoutMatrix_log)), match(CandidateNet_samll[,
                                                                                                                                                 2], rownames(dropoutMatrix_log)), nrow = nrow(dropoutMatrix_log),
                                                             ncol = ncol(dropoutMatrix_log))]
+  CandidateNet_samll$npoint_ds <- CandidateNet_samll$npoint_log
 
   NEAModel_RandDistrubution <- creatNEAModel_test( ExpData = shuffleData$data,
                                                    CandidateNet_samll=CandidateNet_samll,
@@ -124,7 +137,8 @@ scDNS_2_creatNEAModel_v2 <- function (scDNSobject, n.dropGene = NULL, n.randNet 
                                                    divergence = scDNSobject@Div.Parameters$divergence,
                                                    ds.method = scDNSobject@Div.Parameters$ds.method, h = scDNSobject@Div.Parameters$h,
                                                    sdBias = scDNSobject@NEA.Parameters$sdBias, rb.jsd = scDNSobject@Div.Parameters$rb.jsd,
-                                                   parllelModel = scDNSobject@Div.Parameters$parllelModel)
+                                                   parllelModel = scDNSobject@Div.Parameters$parllelModel,
+                                                   seed = if (!is.null(seed)) seed + 3001L else NULL)
   NEAModel <- list(randNet=NEAModel_randNet,shuffleLabel=NEAModel_shuffleLabel,RandDistrubution=NEAModel_RandDistrubution)
   scDNSobject@NEAModel <- NEAModel
   scDNSobject
@@ -161,20 +175,29 @@ creatNEAModel_test <- function (ExpData = NULL, CandidateNet_samll=NULL,
                                 parallel.sz = 10, noiseSd = 0.01, verbose = TRUE, exclude.zero = FALSE,
                                 NoiseRemove = TRUE, divergence = "jsd", ds.method = "knn",repTime=5,
                                 h = 3, sdBias = 1.1, rb.jsd = FALSE, parllelModel = c("foreach",
-                                                                                      "bplapply")[1])
+                                                                                      "bplapply")[1],
+                                seed = NULL)
 {
+  if (!is.null(seed)) {
+    set.seed(seed)
+  }
   RawKLD_R_samll = getKLD_cKLDnetwork(ExpData = ExpData, Network = CandidateNet_samll,
                                               k = k, GroupLabel = GroupLabel, n.grid = n.grid, n.coarse = n.coarse,
                                               loop.size = nrow(CandidateNet_samll)/parallel.sz, parallel.sz = parallel.sz,
                                               verbose = verbose, exclude.zero = exclude.zero, NoiseRemove = NoiseRemove,
                                               CoarseGrain = CoarseGrain, returnCDS = FALSE, Div_weight = Div_weight,
-                                              divergence = divergence, ds.method = ds.method, h = h,
-                                              parllelModel = parllelModel, rb.jsd = rb.jsd)
-  NEAModel <- creatNEAModel_robustness(Network=RawKLD_R_samll$Network,repTime=repTime,sdBias = sdBias)
+                                              divergence = divergence, ds.method = ds.method, h = h, noiseSd = noiseSd,
+                                              parllelModel = parllelModel, rb.jsd = rb.jsd,
+                                              seed = if (!is.null(seed)) seed + 100L else NULL)
+  NEAModel <- creatNEAModel_robustness(Network=RawKLD_R_samll$Network,repTime=repTime,sdBias = sdBias,
+                                       seed = if (!is.null(seed)) seed + 200L else NULL)
   NEAModel
 }
 
-creatNEAModel_robustness<- function(Network,repTime=5,sdBias=1.1){
+creatNEAModel_robustness<- function(Network,repTime=5,sdBias=1.1,seed=NULL){
+  if (!is.null(seed)) {
+    set.seed(seed)
+  }
 
 
 
@@ -608,8 +631,14 @@ getZscore_v2 <- function (EdgeScore, NEAModel, GeneLikelihood,EdgeDataSpecific=N
 #' @export
 #'
 #' @examples
-scDNS_3_GeneZscore_v2 <- function(scDNSobject,reCreatNEA=FALSE,PositiveGene=NULL,repTime=1,testTime=5,FDRmethods='BH',corr_adjust = T)
+scDNS_3_GeneZscore_v2 <- function(scDNSobject,reCreatNEA=FALSE,PositiveGene=NULL,repTime=1,testTime=5,FDRmethods='BH',corr_adjust = T,seed=NULL)
 {
+  if (is.null(seed)) {
+    seed <- scDNSobject@NEA.Parameters$seed
+  }
+  if (!is.null(seed)) {
+    set.seed(seed)
+  }
   NEAModel <- scDNSobject@NEAModel
   if(reCreatNEA&!is.null(PositiveGene)){
     Acc_record <- NULL

@@ -746,13 +746,13 @@ scContribution_v5 <- function (scDNSobject, nx = 20, topGene = 100, sigGene = NU
                                                            1])
     raw.2 = base::rowsum(Div.mat_t_target, Network_sub_sub[,
                                                            2])
-    RS[rownames(raw.1), ] = raw.1
+    RS[rownames(raw.1), ] = RS[rownames(raw.1), ] + raw.1
     RS[rownames(raw.2), ] = RS[rownames(raw.2), ] + raw.2
     raw.1 = base::rowsum(cDiv.mat_D1, Network_sub_sub[,
                                                       1])
     raw.2 = base::rowsum(cDiv.mat_D2, Network_sub_sub[,
                                                       2])
-    cRS[rownames(raw.1), ] = raw.1
+    cRS[rownames(raw.1), ] = cRS[rownames(raw.1), ] + raw.1
     cRS[rownames(raw.2), ] = cRS[rownames(raw.2), ] + raw.2
     print(c(i, loopTimes))
   }
