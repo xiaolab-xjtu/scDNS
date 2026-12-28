@@ -56,7 +56,11 @@ CreatScDNSobject <- function(counts,
                              n.dropGene = 3000,
                              n.randNet = 20000,
                              sdBias=1.1,
-                             parllelModel=c('foreach','bplapply')[1]){
+                             parllelModel=c('foreach','bplapply')[1],
+                             seed=42){
+  if(!is.null(seed)){
+    set.seed(seed)
+  }
   #01
   if(is.null(Network)){
     data(scDNSBioNet)
@@ -83,12 +87,14 @@ CreatScDNSobject <- function(counts,
                          parallel.sz = parallel.sz,
                          verbose = verbose,
                          exclude.zero = exclude.zero,
-                         parllelModel=parllelModel)
+                         parllelModel=parllelModel,
+                         seed=seed)
 
   NEA.Parameters <- list(do.impute = FALSE,
                          n.dropGene = n.dropGene,
                          n.randNet = n.randNet,
-                         sdBias=sdBias)
+                         sdBias=sdBias,
+                         seed=seed)
   #03
   message('get dropout for each gene pairs.')
   Network = getDoubleDropout(Network = Network,counts = counts)
@@ -165,7 +171,9 @@ scDNS_1_CalDivs <- function(scDNSobject,
                             verbose = NULL,
                             exclude.zero = NULL,
                             returnCDS = NULL,
-                            parllelModel = NULL){
+                            parllelModel = NULL,
+                            seed = NULL){
+  if(!is.null(seed)){scDNSobject@Div.Parameters$seed=seed}
   if(!is.null(k)){scDNSobject@Div.Parameters$k=k}
   if(!is.null(n.grid)){scDNSobject@Div.Parameters$n.grid=n.grid}
   if(!is.null(NoiseRemove)){scDNSobject@Div.Parameters$NoiseRemove=NoiseRemove}
@@ -213,7 +221,8 @@ scDNS_1_CalDivs <- function(scDNSobject,
                      exclude.zero = scDNSobject@Div.Parameters$exclude.zero,
                      returnCDS = FALSE,
                      Div_weight = scDNSobject@Div.Parameters$Div_weight,
-                     parllelModel = scDNSobject@Div.Parameters$parllelModel)
+                     parllelModel = scDNSobject@Div.Parameters$parllelModel,
+                     seed = scDNSobject@Div.Parameters$seed)
   scDNSobject@Network <- NetDivs$Network
   scDNSobject@JDensity_A <- NetDivs$ContextA_DS
   scDNSobject@JDensity_B <- NetDivs$ContextB_DS

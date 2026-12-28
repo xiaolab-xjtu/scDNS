@@ -45,7 +45,11 @@ getKLD_cKLDnetwork<-function(ExpData,
                              Div_weight = sqrt(as.vector(matrix(1:n.coarse,nrow = n.coarse,ncol = n.coarse)*t(matrix(1:n.coarse,nrow = n.coarse,ncol = n.coarse)))),
                              returnCDS = TRUE,
                              parllelModel=c('foreach','bplapply')[1],
-                             rb.jsd=FALSE){
+                             rb.jsd=FALSE,
+                             seed=NULL){
+  if(!is.null(seed)){
+    set.seed(seed)
+  }
   sqrtForNeg <- function(m){
     sign(m)*sqrt(abs(m))
   }
@@ -126,6 +130,8 @@ getKLD_cKLDnetwork<-function(ExpData,
   Network = cbind(Network,Network_MI_DREMI)
   #
   if(NoiseRemove&ds.method[1]=='knn'){ # Whether to remove some rasters with extremely low density
+    nA_cells <- sum(GA_id)
+    nB_cells <- sum(GB_id)
     if(CoarseGrain){
       message('CoarseGrain')
       NoNoiseCDS = removeNoiseInCDS_towDS(DS1 = ContextA_R$Density,
@@ -134,7 +140,9 @@ getKLD_cKLDnetwork<-function(ExpData,
                                           cDSList_2 = ContextB_R$cDS,
                                           nx = n.coarse,
                                           min.pt = 0.5,
-                                          min.density =k/((k)^2*pi)*(n.grid^2/n.coarse^2))
+                                          min.density =k/(max(1,(nA_cells+nB_cells)/2)*(k)^2*pi)*(n.grid^2/n.coarse^2),
+                                          min.density1 =k/(max(1,nA_cells)*(k)^2*pi)*(n.grid^2/n.coarse^2),
+                                          min.density2 =k/(max(1,nB_cells)*(k)^2*pi)*(n.grid^2/n.coarse^2))
       ContextA_R$cDS=NoNoiseCDS$cDSList_1
       ContextB_R$cDS=NoNoiseCDS$cDSList_2
       # calculate DREMI
@@ -149,7 +157,9 @@ getKLD_cKLDnetwork<-function(ExpData,
                                           cDSList_2 = ContextB_R$cDS,
                                           nx = n.grid,
                                           min.pt = 0.5,
-                                          min.density =k/((k)^2*pi))
+                                          min.density =k/(max(1,(nA_cells+nB_cells)/2)*(k)^2*pi),
+                                          min.density1 =k/(max(1,nA_cells)*(k)^2*pi),
+                                          min.density2 =k/(max(1,nB_cells)*(k)^2*pi))
       ContextA_R$cDS=NoNoiseCDS$cDSList_1
       ContextB_R$cDS=NoNoiseCDS$cDSList_2
       # calculate DREMI
@@ -604,7 +614,7 @@ get_DS_cDS_MI_DREMI<-function(ExpDataDT,
     # GridData = expand.grid(1:n.grid,1:n.grid)
     # BonderGrid = c(which(GridData[,1]==1),which(GridData[,2]==1))
     # Radius_res[,BonderGrid] = Radius_res[,BonderGrid]*1.5 # The radius of boundary points is increased to 1.5 times
-    RawDS <- getRawDensityKNN_byRadius(Radius_res,k = k)
+    RawDS <- getRawDensityKNN_byRadius(Radius_res,k = k,n_cells = nrow(ExpDataDT))
     # DensityPlot_raster(RawDS[1,])|
     # DensityPlot_raster(Radius_res[1,])
   }
@@ -841,14 +851,17 @@ removeNoiseInCDS<-function(cDS,NoiseGridData,ColGroupLabel,nx=NULL){
 getTechnologyNoiseData_towDS <- function(DS1,
                                          DS2,
                                          min.pt=0.5,
-                                         min.density=k/((k)^2*pi)*(n.grid^2/n.coarse^2)){
-
+                                         min.density=10/((10)^2*pi)*9,
+                                         min.density1=NULL,
+                                         min.density2=NULL){
+  if(is.null(min.density1)) min.density1 <- min.density
+  if(is.null(min.density2)) min.density2 <- min.density
   th1 =  getTechnologyNoiseThreshold(DS1,
                                      min.pt = min.pt,
-                                     min.density = min.density)
+                                     min.density = min.density1)
   th2 =  getTechnologyNoiseThreshold(DS2,
                                      min.pt = min.pt,
-                                     min.density = min.density)
+                                     min.density = min.density2)
   NoiseGridData = (DS1-th1)<0&(DS2-th2)<0
   return(NoiseGridData)
 }
@@ -872,7 +885,9 @@ removeNoiseInCDS_towDS<-function(DS1,
                                  cDSList_2,
                                  nx=NULL,
                                  min.pt=0.5,
-                                 min.density=0.2864789){
+                                 min.density=0.2864789,
+                                 min.density1=NULL,
+                                 min.density2=NULL){
   if(is.null(nx)){
     nx = sqrt(ncol(DS1))
   }
@@ -880,7 +895,9 @@ removeNoiseInCDS_towDS<-function(DS1,
   NoiseGridData<- getTechnologyNoiseData_towDS(DS1,
                                                DS2,
                                                min.pt=min.pt,
-                                               min.density=min.density)
+                                               min.density=min.density,
+                                               min.density1=min.density1,
+                                               min.density2=min.density2)
   # Context A
   cDSList_1$cDS_1 = removeNoiseInCDS(cDSList_1$cDS_1,NoiseGridData,ColGroupLabel = GroupLabel[,1],nx = nx)
   cDSList_1$cDS_2 = removeNoiseInCDS(cDSList_1$cDS_2,NoiseGridData,ColGroupLabel = GroupLabel[,2],nx = nx)
@@ -966,16 +983,9 @@ getKNNRadius <- function(ExpDataDT,
 #' @keywords internal
 #'
 #' @examples
-getRawDensityKNN_byRadius<-function(Radius_md,k){
-  # calculating radius
-  # Radius_md[Radius_md>=k]=k #
-  # bg = expand.grid(seq(1,n.grid,n.grid/6),seq(1,n.grid,n.grid/6))%>%as.matrix()
-  # bg.r=FNN::get.knnx(data=bg,query=expand.grid(1:n.grid,1:n.grid),
-  #                    k = k, algorithm = "kd_tree")$nn.dist[,k]
-  # bg.ds = k/((bg.r+10^-64)^2*pi)
-  rawDS <- k/((Radius_md+10^-64)^2*pi) # calculating circular area
+getRawDensityKNN_byRadius<-function(Radius_md,k,n_cells=1){
+  rawDS <- k/(n_cells*(Radius_md+10^-64)^2*pi) # N-normalized 2D kNN probability density
   rawDS
-  # rawDS+mean(bg.ds)
 }
 
 #' NormalizeToOne_bygorup
