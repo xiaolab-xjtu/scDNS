@@ -3,6 +3,14 @@
 **scDNS** is a computational framework that quantifies **gene-specific functional perturbations at single-cell resolution**.
 By leveraging **information-theoretic divergence**, scDNS systematically compares **gene network configurations** across different biological conditions, enabling precise characterization of cell-state-specific functional alterations.
 
+> **⚡ High-Performance Python Version Available — [`pyscdns`](https://github.com/xiaolab-xjtu/pyscdns)**
+>
+> Looking for faster execution or native **Python / Scanpy (`AnnData`)** integration? We provide **[pyscdns](https://github.com/xiaolab-xjtu/pyscdns)**, a 1:1 Python implementation of `scDNS` v0.2.1 featuring:
+> - **7×+ speedup over 8-core R** (~40×+ over single-core R) via **Numba multi-core CPU** and optional **PyTorch CUDA GPU** backends (`device="cpu" | "cuda" | "auto"`), with exact numerical parity vs R ($r = 0.9999999998$).
+> - **Built-in per-group MAGIC imputation** (`do_magic=True`, zero-conflict NumPy/SciPy implementation) and **unified random seed control** (`seed`).
+> - **9 publication-ready static & draggable interactive HTML visualizations** (including 3×3 DREVI curve comparison, multi-edge DREVI, gene-set single-cell scoring, and interactive force-directed networks).
+> - Repository: **[https://github.com/xiaolab-xjtu/pyscdns](https://github.com/xiaolab-xjtu/pyscdns)**
+
 ---
 
 ## 🧩 Installation
@@ -247,9 +255,9 @@ FeaturePlot(PANC1GEM24H_SOB_3,reduction = 'umap_RNA',features = 'TIMM44_scZs',la
 
 ## 🧠 Citation
 
-If you use **scDNS** in your research, please cite:
+If you use **scDNS** or **pyscdns** in your research, please cite:
 
->  *scDNS: Characterizing Gene Perturbations in Single Cells via Network Divergence Analysis.* (2025)
+> Huang, C., Li, Y., Fa, B., Zhu, J., Liu, Z., Ma, Y., Zhang, Z., Xu, Y., Xu, Q. & Xiao, Z. Characterizing gene perturbations in single cells via network divergence analysis. *Nature Communications* (2026). [https://doi.org/10.1038/s41467-026-71507-8](https://doi.org/10.1038/s41467-026-71507-8)
 
 ---
 
